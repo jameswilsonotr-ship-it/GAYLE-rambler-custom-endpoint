@@ -15,11 +15,11 @@ jobs:
           java-version: '21'
       - name: Build Morphe Patches (.mpp)
         env:
-          GITHUB_ACTOR: ${{ github.repository_owner }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GPR_USER: ${{ github.repository_owner }}
+          GPR_KEY: ${{ secrets.MORPHE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           chmod +x ./gradlew
-          ./gradlew :patches:buildAndroid --no-daemon
+          ./gradlew :extensions:extension:syncExtension :patches:buildAndroid --no-daemon "-Pgpr.user=$GPR_USER" "-Pgpr.key=$GPR_KEY"
       - name: Publish Raw MPP Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -28,7 +28,9 @@ jobs:
           echo "Found MPP: $MPP"
           test -n "$MPP"
           cp "$MPP" GAYLE-rambler-custom-endpoint-latest.mpp
-          gh release delete v1.0.0-gayle-baseline -y || true
-          gh release create v1.0.0-gayle-baseline GAYLE-rambler-custom-endpoint-latest.mpp \
-            --title "GAYLE Custom-Endpoint Morphe Bundle" \
-            --notes "Direct raw Morphe patches bundle (.mpp) auto-built by GAYLE Fleet CI."
+          TAG="v1.0.0-gayle-baseline"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" GAYLE-rambler-custom-endpoint-latest.mpp --clobber
+          else
+            gh release create "$TAG" GAYLE-rambler-custom-endpoint-latest.mpp               --title "GAYLE Custom-Endpoint Morphe Bundle"               --notes "Direct raw Morphe patches bundle (.mpp) auto-built by GAYLE Fleet CI."
+          fi
